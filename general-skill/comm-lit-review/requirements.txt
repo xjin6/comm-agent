@@ -1,0 +1,31 @@
+# comm-lit-review skill dependencies
+# Install: pip install -r requirements.txt
+
+# === Core (required) ===
+pandas>=1.5.0
+openpyxl>=3.0.0              # Excel read/write
+python-docx>=0.8.11          # Word (.docx) read/write
+requests>=2.28.0             # HTTP downloads
+jieba>=0.42.1                # Chinese word segmentation
+
+# === PDF Processing ===
+pdfplumber>=0.9.0            # PDF text extraction
+
+# === Academic Search ===
+semanticscholar>=0.6.0       # Semantic Scholar API (paper search + open access links)
+
+# === Topic Modeling (for BERTopic framing analysis) ===
+bertopic>=0.16.0
+sentence-transformers>=2.2.0
+hdbscan>=0.8.33
+umap-learn>=0.5.0
+scikit-learn>=1.2.0
+torch>=2.0.0
+
+# === Visualization ===
+matplotlib>=3.6.0
+numpy>=1.23.0
+
+# === System Tools (not pip, install separately) ===
+# pandoc >= 3.0  — Install via: brew install pandoc (macOS) / apt install pandoc (Linux)
+#                  Required for Markdown -> Word conversion
