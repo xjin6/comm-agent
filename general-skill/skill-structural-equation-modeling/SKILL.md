@@ -57,6 +57,24 @@ Identify the data file in `your-project/project-{name}/data/`. If multiple files
 to let the user pick one. If the file is Excel with multiple sheets, list them and ask which
 sheet to use.
 
+**Data format preference:** When both `.xlsx` and `.sav` (SPSS) versions of the same dataset
+exist, **prefer `.xlsx`** — it typically stores numeric codes directly, while `.sav` stores
+value labels (e.g., "非常同意") that require manual encoding maps. If the user specifies
+`.sav`, verify that ordinal/categorical variables are encoded in meaningful order (not
+alphabetical) before proceeding. Show the user the encoding for at least one ordinal variable
+(e.g., education, income) for confirmation.
+
+**Prior model check:** Before running any analysis, check whether `your-project/project-{name}/output/`
+contains results from a previous run of the same or similar model. If prior scripts or output
+CSVs exist, read them to identify:
+1. The exact CFA spec used (which constructs, whether moderator was included)
+2. The exact control variable mapping (column names, encoding, any derived variables)
+3. The structural path specification (with or without direct paths)
+4. The bootstrap method (OLS composite vs SEM parametric)
+
+Present any findings to the user and ask whether the new analysis should follow the same
+specification or deviate. This prevents silent inconsistencies between runs.
+
 Load the data in Python and show the user:
 - Number of rows (respondents) and columns (variables)
 - All column names
@@ -157,6 +175,12 @@ Ask the user:
 
 CFA validates that your measurement model fits the data before any structural analysis.
 Run CFA before proceeding to mediation or moderation.
+
+**CRITICAL: The CFA measurement model must include ALL constructs that appear anywhere in the
+study — IVs, mediators, DVs, AND moderators. Moderators measured by multi-item scales must
+be included in the joint CFA even if they only enter the structural model via OLS moderation.
+Omitting a construct changes the covariance structure and shifts loadings, AVE, and CR for
+every other construct.**
 
 ## CFA Step 1: Per-Scale Internal Check (Optional)
 
@@ -324,6 +348,14 @@ All endogenous latent constructs (mediators + DV) are regressed on all controls.
 
 ## Mediation Step 3: Specify and Run the Structural Model
 
+**Direct paths (c') decision:** Before writing the spec, ask the user whether IV → DV direct
+paths should be included. When multiple IVs are highly correlated (e.g., subscales of the
+same instrument), including simultaneous direct paths to the DV will cause multicollinearity
+suppression — standardized β may exceed ±1 and become uninterpretable. In such cases,
+recommend **omitting direct paths** (full mediation model: IV → M → DV only) and note this
+in the output. If the user insists on direct paths despite the warning, proceed but flag
+any |β| > 1.0 in the results.
+
 Build the semopy model spec from the template:
 
 ```python
@@ -356,35 +388,49 @@ Use: `cfi = st.loc["Value","CFI"]`, `rmsea = st.loc["Value","RMSEA"]`
 Apply the **same MI optimization loop** as CFA Step 3 if CFI < .90 (same-scale only, cap 10,
 ΔCFI ≥ .001 per step). Report all additions and justification.
 
-## Mediation Step 4: Indirect Effects via Parametric Bootstrap
+## Mediation Step 4: Indirect Effects via Bootstrap
 
-Use parametric bootstrap (B = 5,000, seed = 42) to compute indirect effects and CIs:
+Two bootstrap methods are available. **Default to Method A** (OLS composite) unless the user
+explicitly requests Method B (SEM parametric).
+
+### Method A — OLS Composite Score Bootstrap (DEFAULT)
+
+Compute composite mean scores for each construct (mean of its items). Then bootstrap B = 5,000
+resamples using OLS regression on composite scores:
 
 ```python
-np.random.seed(42)
-boot_results = {path_name: [] for path_name in indirect_paths}
+rng = np.random.default_rng(42)
+boot_results = {sub: [] for sub in IV_list}
 for _ in range(5000):
-    sample = data_.sample(n=len(data_), replace=True)
-    try:
-        m_boot = Model(SPEC); m_boot.fit(sample)
-        params = m_boot.inspect(std_est=True)
-        # extract a, b coefficients and compute a*b for each indirect path
-        for path_name, (iv_med, med_dv) in path_definitions.items():
-            a = ...  # β for IV → Mediator
-            b = ...  # β for Mediator → DV
-            boot_results[path_name].append(a * b)
-    except Exception:
-        continue
-
-for path_name, boots in boot_results.items():
-    boots = np.array(boots)
-    ci_lo, ci_hi = np.percentile(boots, [2.5, 97.5])
-    se = boots.std()
-    z = boots.mean() / se
-    p = 2 * (1 - scipy.stats.norm.cdf(abs(z)))
+    idx = rng.choice(n_obs, n_obs, replace=True)
+    bdat = data_.iloc[idx].reset_index(drop=True)
+    # b-path: M → DV (controlling IVs + controls)
+    mb = sm.OLS(bdat[DV], sm.add_constant(bdat[[M] + IV_list + CTRL_VARS])).fit()
+    b_path = mb.params[M]
+    for iv in IV_list:
+        # a-path: IV → M (controlling other IVs + controls)
+        other = [x for x in IV_list if x != iv]
+        ma = sm.OLS(bdat[M], sm.add_constant(bdat[[iv] + other + CTRL_VARS])).fit()
+        boot_results[iv].append(ma.params[iv] * b_path)
 ```
 
-Save bootstrap results to `indirect_bootstrap.csv` before generating tables.
+This yields **unstandardized** indirect effects (B-metric). Report percentile 95% CIs.
+Significance = CI excludes zero.
+
+**Why this is the default:** OLS composite bootstrap is faster (no SEM convergence issues),
+produces unstandardized B that is comparable across models, and matches the Baron-Kenny /
+PROCESS convention widely used in communication research. It also avoids the problem of
+standardized β × β having no clear interpretation when IVs differ in scale.
+
+### Method B — SEM Parametric Bootstrap (optional)
+
+Refit the full SEM model on each bootstrap resample and extract standardized β for a × b.
+This is more rigorous but much slower (5,000 SEM fits) and may have convergence failures.
+Only use if the user explicitly asks for latent-variable bootstrap or if composite scores
+are inappropriate (e.g., formative indicators).
+
+If using Method B, report **standardized** indirect effects and note the method difference
+in the table footnote.
 
 ## Mediation Step 5: Confirm Model and Proceed to Construct Labeling
 
@@ -553,6 +599,38 @@ Generate only what the user selects. Save all outputs to
 - **Orientation**: portrait for Table 1; landscape (11 × 8.5 in) for Tables 2–6
 - **p-value formatting**: exact p values (e.g., p = .032); use p < .001 when p < .001
 - **Significance stars**: * p < .05, ** p < .01, *** p < .001
+- **APA three-line implementation in python-docx**: Use cell-level `tcBorders` XML, not table
+  styles (which python-docx does not reliably support for APA format). Apply borders per-cell:
+  - Row 0 (header): top = `single` sz=12 (1.5pt), bottom = `single` sz=6 (0.75pt)
+  - Middle rows: top = `nil`, bottom = `nil`
+  - Last row: top = `nil`, bottom = `single` sz=12 (1.5pt)
+  - All cells: left = `nil`, right = `nil`
+  
+  ```python
+  from docx.oxml import parse_xml
+  from docx.oxml.ns import nsdecls, qn
+  
+  def apa_three_line_table(table):
+      n_rows = len(table.rows)
+      for i, row in enumerate(table.rows):
+          for cell in row.cells:
+              tc = cell._tc; tcPr = tc.get_or_add_tcPr()
+              old = tcPr.find(qn('w:tcBorders'))
+              if old is not None: tcPr.remove(old)
+              bx = '<w:tcBorders %s>' % nsdecls('w')
+              if i == 0:
+                  bx += '<w:top w:val="single" w:sz="12" w:space="0" w:color="000000"/>'
+                  bx += '<w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
+              elif i == n_rows - 1:
+                  bx += '<w:top w:val="nil"/>'
+                  bx += '<w:bottom w:val="single" w:sz="12" w:space="0" w:color="000000"/>'
+              else:
+                  bx += '<w:top w:val="nil"/><w:bottom w:val="nil"/>'
+              bx += '<w:left w:val="nil"/><w:right w:val="nil"/></w:tcBorders>'
+              tcPr.append(parse_xml(bx))
+  ```
+  
+  Call `apa_three_line_table(table)` after populating every table, before `doc.save()`.
 
 ### Table 1 — Sample Demographics
 
@@ -681,3 +759,32 @@ Save both documents to `your-project/project-{name}/output/sem/<model_name>/`.
 - Control variables are always mean-centered before entry. Their paths are estimated but
   suppressed from output tables — always mention them in table Notes.
 - The ABBREV_NOTE string must appear in the Notes of every table that uses abbreviations.
+
+---
+
+# semopy API Reference Notes
+
+These notes prevent common pitfalls when using semopy's Python API:
+
+1. **`calc_stats()` is a module-level function**, not a model method:
+   ```python
+   from semopy.stats import calc_stats
+   stats = calc_stats(model)          # returns a DataFrame
+   cfi = float(stats["CFI"].iloc[0])  # access by column name + iloc
+   ```
+   Do NOT use `model.calc_stats()` or `stats.loc["Value","CFI"]` — both fail on
+   some semopy versions.
+
+2. **`inspect(std_est=True)` column layout:**
+   - Columns: `lval`, `op`, `rval`, `Estimate`, `Est. Std`, `Std. Err`, `z-value`, `p-value`
+   - For measurement paths (`op == "~"`): **`lval` = observed item, `rval` = latent construct**
+     (i.e., `B14r1 ~ CE_Search`, not the reverse). Filter by `rval == construct_name`
+     to get that construct's loadings.
+   - For structural paths (`op == "~"` between latents): same direction — `lval` is the
+     endogenous variable, `rval` is the predictor.
+   - Standardized loadings are in the `"Est. Std"` column.
+
+3. **Exogenous covariances:** When multiple exogenous IVs are specified (e.g., subscales
+   of the same instrument), you MUST explicitly specify their covariances in the model
+   spec (`CE_Search ~~ CE_Distress`, etc.). semopy does not freely estimate exogenous
+   covariances by default, unlike lavaan in R.
