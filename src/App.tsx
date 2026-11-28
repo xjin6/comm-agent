@@ -623,7 +623,7 @@ export default function App() {
               { src: `${import.meta.env.BASE_URL}logos/ruc.png`, alt: "Renmin University of China", href: "https://www.ruc.edu.cn/" },
               { src: `${import.meta.env.BASE_URL}logos/hust.svg`, alt: "Huazhong University of Science and Technology", href: "https://www.hust.edu.cn/" },
               { src: `${import.meta.env.BASE_URL}logos/suda.png`, alt: "Soochow University", href: "https://www.suda.edu.cn/" },
-              { src: `${import.meta.env.BASE_URL}logos/ncu.png`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/", useOriginal: true, displayHeight: 58 },
+              { src: `${import.meta.env.BASE_URL}logos/ncu.png`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/", useOriginal: true },
               { src: `${import.meta.env.BASE_URL}logos/nju.svg`, alt: "Nanjing University", href: "https://www.nju.edu.cn/" },
             ]}
             speed={60}
@@ -646,8 +646,7 @@ export default function App() {
                     src={item.src}
                     alt=""
                     aria-hidden="true"
-                    className="block w-auto object-contain"
-                    style={{ height: item.displayHeight ? `${item.displayHeight}px` : "64px" }}
+                    className="block h-16 w-auto object-contain"
                     draggable={false}
                   />
                 ) : (
