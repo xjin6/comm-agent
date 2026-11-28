@@ -5,6 +5,7 @@ export interface LogoItem {
   alt?: string;
   href?: string;
   title?: string;
+  useOriginal?: boolean;
 }
 
 export interface LogoLoopProps {

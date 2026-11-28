@@ -623,8 +623,8 @@ export default function App() {
               { src: `${import.meta.env.BASE_URL}logos/suda.png`, alt: "Soochow University", href: "https://www.suda.edu.cn/" },
               { src: `${import.meta.env.BASE_URL}logos/msu.svg`, alt: "Michigan State University", href: "https://msu.edu/" },
               { src: `${import.meta.env.BASE_URL}logos/ntu.svg`, alt: "Nanyang Technological University Singapore", href: "https://www.ntu.edu.sg/" },
-              { src: `${import.meta.env.BASE_URL}logos/ncu.png`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/" },
-              { src: `${import.meta.env.BASE_URL}logos/nus.png`, alt: "National University of Singapore", href: "https://www.nus.edu.sg/" },
+              { src: `${import.meta.env.BASE_URL}logos/ncu.png`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/", useOriginal: true },
+              { src: `${import.meta.env.BASE_URL}logos/nus.png`, alt: "National University of Singapore", href: "https://www.nus.edu.sg/", useOriginal: true },
             ]}
             speed={60}
             logoHeight={64}
@@ -638,33 +638,44 @@ export default function App() {
                 href={item.href}
                 target="_blank"
                 rel="noreferrer noopener"
+                aria-label={item.alt}
                 className="inline-flex items-center justify-center opacity-70 hover:opacity-100 transition-opacity duration-300"
               >
-                <span className="relative inline-block h-16">
+                {item.useOriginal ? (
                   <img
                     src={item.src}
                     alt=""
                     aria-hidden="true"
-                    className="block h-full w-auto invisible"
+                    className="block h-16 w-auto object-contain"
                     draggable={false}
                   />
-                  <span
-                    role="img"
-                    aria-label={item.alt}
-                    className="absolute inset-0"
-                    style={{
-                      backgroundColor: "white",
-                      WebkitMaskImage: `url(${item.src})`,
-                      maskImage: `url(${item.src})`,
-                      WebkitMaskSize: "contain",
-                      maskSize: "contain",
-                      WebkitMaskRepeat: "no-repeat",
-                      maskRepeat: "no-repeat",
-                      WebkitMaskPosition: "center",
-                      maskPosition: "center",
-                    }}
-                  />
-                </span>
+                ) : (
+                  <span className="relative inline-block h-16">
+                    <img
+                      src={item.src}
+                      alt=""
+                      aria-hidden="true"
+                      className="block h-full w-auto invisible"
+                      draggable={false}
+                    />
+                    <span
+                      role="img"
+                      aria-label={item.alt}
+                      className="absolute inset-0"
+                      style={{
+                        backgroundColor: "white",
+                        WebkitMaskImage: `url(${item.src})`,
+                        maskImage: `url(${item.src})`,
+                        WebkitMaskSize: "contain",
+                        maskSize: "contain",
+                        WebkitMaskRepeat: "no-repeat",
+                        maskRepeat: "no-repeat",
+                        WebkitMaskPosition: "center",
+                        maskPosition: "center",
+                      }}
+                    />
+                  </span>
+                )}
               </a>
             )}
           />
