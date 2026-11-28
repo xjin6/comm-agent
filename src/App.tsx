@@ -623,6 +623,7 @@ export default function App() {
               { src: `${import.meta.env.BASE_URL}logos/suda.png`, alt: "Soochow University", href: "https://www.suda.edu.cn/" },
               { src: `${import.meta.env.BASE_URL}logos/msu.svg`, alt: "Michigan State University", href: "https://msu.edu/" },
               { src: `${import.meta.env.BASE_URL}logos/ntu.svg`, alt: "Nanyang Technological University Singapore", href: "https://www.ntu.edu.sg/" },
+              { src: `${import.meta.env.BASE_URL}logos/ncu.svg`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/" },
             ]}
             speed={60}
             logoHeight={64}
