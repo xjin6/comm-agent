@@ -624,6 +624,7 @@ export default function App() {
               { src: `${import.meta.env.BASE_URL}logos/msu.svg`, alt: "Michigan State University", href: "https://msu.edu/" },
               { src: `${import.meta.env.BASE_URL}logos/ntu.svg`, alt: "Nanyang Technological University Singapore", href: "https://www.ntu.edu.sg/" },
               { src: `${import.meta.env.BASE_URL}logos/ncu.svg`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/" },
+              { src: `${import.meta.env.BASE_URL}logos/nus.svg`, alt: "National University of Singapore", href: "https://www.nus.edu.sg/" },
             ]}
             speed={60}
             logoHeight={64}
