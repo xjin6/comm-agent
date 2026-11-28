@@ -4,12 +4,15 @@ An AI-powered research assistant for communication studies — from data collect
 
 Built on [Claude Code](https://claude.ai/claude-code), this agent gives researchers a shared foundation of domain knowledge and reusable skills, while each user works in their own isolated `your-project/` folder.
 
+[Official website](https://xjin6.github.io/comm-agent/) · [Website source and local setup](https://github.com/xjin6/comm-agent/tree/website)
+
 ## Structure
 
 ```
 comm-agent/
 ├── CLAUDE.md                       # Agent instructions
 ├── general-knowledge/              # Shared theory & methods knowledge base
+├── website/                        # Optional local worktree of the website branch
 ├── general-skill/                  # Reusable research skills (scraping, analysis, etc.)
 │   ├── skill-weibo-topic-scraper/
 │   ├── skill-xiaohongshu-search-scraper/

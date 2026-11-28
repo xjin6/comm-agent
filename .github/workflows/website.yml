@@ -1,0 +1,19 @@
+name: Sync skills to the website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'general-skill/**'
+      - 'README.md'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  website:
+    uses: xjin6/comm-agent/.github/workflows/deploy.yml@website

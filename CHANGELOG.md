@@ -1,5 +1,11 @@
 # Changelog
 
+## [agent] - 2026-11-29
+
+- Imported the original website history into this repository. The `website` branch holds the site, and GitHub Actions rebuilds its catalog when skills on `main` change. You can edit both branches side by side with a local `website/` worktree.
+
+---
+
 ## [agent] - 2026-04-20
 
 ### Added
