@@ -1,8 +1,6 @@
 # Communication Research Agent Website
 
-This branch contains the Vite website for
-[`xjin6/comm-agent`](https://github.com/xjin6/comm-agent). GitHub Pages serves the
-built site under `/comm-agent/`.
+This branch contains the React and Vite source for the [official website](https://xjin6.github.io/comm-agent/).
 
 ## Local setup
 
@@ -27,9 +25,8 @@ comm-agent/             # main worktree; agent source and skill READMEs
 └── website/            # website worktree; this branch
 ```
 
-`website/` is a linked worktree, not content on `main`. Do not run broad staging
-commands such as `git add .` from the `main` worktree. To keep it out of local
-status output, add `/website/` to the main worktree's `.git/info/exclude`.
+`main` already ignores the local `website/` directory. Run Git commands from
+inside `website/` to commit and push changes to the site.
 
 Install dependencies and build from the website worktree:
 
@@ -41,7 +38,8 @@ npm run build
 `npm run build` first runs `scripts/fetch-skills.mjs`, then TypeScript and Vite.
 The generator reads the local `main` worktree and rewrites:
 
-- `src/data/skills.json` from `general-skill/skill-*/README.md`
+- `src/data/skills.json` from each `general-skill/skill-*/README.md`, with
+  `SKILL.md` as a fallback
 - `src/data/structure.txt` from the root README's `## Structure` code block
 
 The default agent root is the parent of the website worktree. For another
@@ -51,8 +49,10 @@ layout, point to the `main` checkout explicitly:
 AGENT_ROOT=/absolute/path/to/comm-agent npm run build
 ```
 
-Missing source files or malformed metadata fail the build. There is deliberately
-no stale-data or network fallback.
+To publish a new skill, push its directory to `main`. Its README supplies the
+title, category, version, authors and date shown on its card. The site also
+supports a skill with just `SKILL.md`. A local build previews uncommitted skill
+edits; the published site reads the committed catalog.
 
 For local development, generate the data once before starting Vite:
 
@@ -67,8 +67,7 @@ Preview a production build with:
 npm run preview
 ```
 
-`npm run lint` is available as a separate development check; it is not part of
-the production build or deployment workflow.
+Run `npm run lint` to check the frontend.
 
 The default Vite base path is `/comm-agent/`. Override it only when testing or
 deploying at a different path:
@@ -79,13 +78,7 @@ VITE_BASE_PATH=/ npm run build
 
 ## Deployment
 
-The `main` branch owns `.github/workflows/website.yml`. A relevant push to
-`main` calls the reusable `.github/workflows/deploy.yml` from this `website`
-branch. The reusable workflow checks out the website as `site/`, checks out the
-agent catalog from `main` as `agent/`, sets `AGENT_ROOT` to that agent checkout,
-and uploads only `site/dist` to GitHub Pages. A push to the `website` branch can
-also run the reusable workflow directly.
-
-The generated site contains public skill metadata and the root README's project
-structure only. It must not publish `your-project/`, skill scripts, cookies,
-tokens, or other repository contents.
+Pushes that change `general-skill/**`, the root README or the website workflow
+on `main` trigger [Sync skills to the website](https://github.com/xjin6/comm-agent/actions/workflows/website.yml).
+Pushes to `website` trigger the same build and deployment. The workflow checks
+out both branches, generates the catalog and uploads `site/dist` to GitHub Pages.
