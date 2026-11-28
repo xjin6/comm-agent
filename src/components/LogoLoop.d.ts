@@ -6,6 +6,7 @@ export interface LogoItem {
   href?: string;
   title?: string;
   useOriginal?: boolean;
+  displayHeight?: number;
 }
 
 export interface LogoLoopProps {

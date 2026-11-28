@@ -615,16 +615,16 @@ export default function App() {
               { src: `${import.meta.env.BASE_URL}logos/cityu.png`, alt: "City University of Hong Kong", href: "https://www.cityu.edu.hk/" },
               { src: `${import.meta.env.BASE_URL}logos/polyu.png`, alt: "The Hong Kong Polytechnic University", href: "https://www.polyu.edu.hk/" },
               { src: `${import.meta.env.BASE_URL}logos/um.png`, alt: "University of Macau", href: "https://www.um.edu.mo/" },
+              { src: `${import.meta.env.BASE_URL}logos/msu.svg`, alt: "Michigan State University", href: "https://msu.edu/" },
+              { src: `${import.meta.env.BASE_URL}logos/nus.png`, alt: "National University of Singapore", href: "https://www.nus.edu.sg/", useOriginal: true },
+              { src: `${import.meta.env.BASE_URL}logos/ntu.svg`, alt: "Nanyang Technological University Singapore", href: "https://www.ntu.edu.sg/" },
               { src: `${import.meta.env.BASE_URL}logos/tsinghua.svg`, alt: "Tsinghua University", href: "https://www.tsinghua.edu.cn/" },
               { src: `${import.meta.env.BASE_URL}logos/fudan.svg`, alt: "Fudan University", href: "https://www.fudan.edu.cn/" },
-              { src: `${import.meta.env.BASE_URL}logos/nju.svg`, alt: "Nanjing University", href: "https://www.nju.edu.cn/" },
-              { src: `${import.meta.env.BASE_URL}logos/hust.svg`, alt: "Huazhong University of Science and Technology", href: "https://www.hust.edu.cn/" },
               { src: `${import.meta.env.BASE_URL}logos/ruc.png`, alt: "Renmin University of China", href: "https://www.ruc.edu.cn/" },
+              { src: `${import.meta.env.BASE_URL}logos/hust.svg`, alt: "Huazhong University of Science and Technology", href: "https://www.hust.edu.cn/" },
               { src: `${import.meta.env.BASE_URL}logos/suda.png`, alt: "Soochow University", href: "https://www.suda.edu.cn/" },
-              { src: `${import.meta.env.BASE_URL}logos/msu.svg`, alt: "Michigan State University", href: "https://msu.edu/" },
-              { src: `${import.meta.env.BASE_URL}logos/ntu.svg`, alt: "Nanyang Technological University Singapore", href: "https://www.ntu.edu.sg/" },
-              { src: `${import.meta.env.BASE_URL}logos/ncu.png`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/", useOriginal: true },
-              { src: `${import.meta.env.BASE_URL}logos/nus.png`, alt: "National University of Singapore", href: "https://www.nus.edu.sg/", useOriginal: true },
+              { src: `${import.meta.env.BASE_URL}logos/ncu.png`, alt: "Nanchang University", href: "https://www.ncu.edu.cn/", useOriginal: true, displayHeight: 58 },
+              { src: `${import.meta.env.BASE_URL}logos/nju.svg`, alt: "Nanjing University", href: "https://www.nju.edu.cn/" },
             ]}
             speed={60}
             logoHeight={64}
@@ -646,7 +646,8 @@ export default function App() {
                     src={item.src}
                     alt=""
                     aria-hidden="true"
-                    className="block h-16 w-auto object-contain"
+                    className="block w-auto object-contain"
+                    style={{ height: item.displayHeight ? `${item.displayHeight}px` : "64px" }}
                     draggable={false}
                   />
                 ) : (
