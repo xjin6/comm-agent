@@ -1,13 +1,19 @@
 comm-agent/
 ├── CLAUDE.md                       # Agent instructions
 ├── general-knowledge/              # Shared theory & methods knowledge base
+├── website/                        # Optional local worktree of the website branch
 ├── general-skill/                  # Reusable research skills (scraping, analysis, etc.)
 │   ├── skill-weibo-topic-scraper/
 │   ├── skill-xiaohongshu-search-scraper/
 │   ├── skill-douyin-trending-topic-scraper/
+│   ├── skill-twitter-search-scraper/
 │   ├── skill-structural-equation-modeling/
 │   ├── skill-quantitative-analysis/
-│   └── skill-apa-reference-list/
+│   ├── skill-apa-reference-list/
+│   ├── skill-causal-inference/
+│   ├── skill-sentiment-analysis/
+│   ├── skill-social-network-analysis/
+│   └── skill-psychometric-network-analysis/
 └── your-project/                   # Your personal workspace — intentionally empty
     └── project-{name}/             # Created by the agent when you start a project
         ├── context.md              # Describe your study here

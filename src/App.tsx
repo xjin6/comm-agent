@@ -34,6 +34,10 @@ declare const __LAST_UPDATED__: string;
 import skillsData from "./data/skills.json";
 import structureText from "./data/structure.txt?raw";
 const skills: { slug?: string; name: string; version: string; category: string; description: string; author: string; lastUpdate?: string }[] = skillsData;
+const skillCategories = [
+  "All",
+  ...Array.from(new Set(skills.map((skill) => skill.category).filter(Boolean))).sort(),
+];
 
 const team = [
   { name: "Xin Jin", initials: "XJ", affiliation: "Microsoft", url: "https://www.microsoft.com/en-us/research/people/jxi/", avatarPos: "0% 4%" },
@@ -402,12 +406,11 @@ export default function App() {
 
           {/* Filters */}
           <FadeIn delay={0.2} className="flex flex-wrap items-center gap-3 mb-6">
-            {(["All type", "analysis", "scraper", "utility"] as const).map((cat) => {
-              const val = cat === "All type" ? "All" : cat;
-              const active = skillCategory === val;
+            {skillCategories.map((category) => {
+              const active = skillCategory === category;
               return (
-                <button key={cat} onClick={() => setSkillCategory(active && val !== "All" ? "All" : val)} className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${active ? "bg-white/15 text-white" : "bg-white/[0.04] text-white/40 hover:bg-white/[0.08] hover:text-white/60"}`}>
-                  {cat}
+                <button key={category} onClick={() => setSkillCategory(active && category !== "All" ? "All" : category)} className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${active ? "bg-white/15 text-white" : "bg-white/[0.04] text-white/40 hover:bg-white/[0.08] hover:text-white/60"}`}>
+                  {category === "All" ? "All type" : category}
                 </button>
               );
             })}

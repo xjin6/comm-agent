@@ -1,50 +1,66 @@
-name: Deploy to GitHub Pages
+name: Build and publish the website
 
 on:
   push:
-    branches: [main]
-  schedule:
-    # Every day at 08:00 UTC — auto-sync comm-agent changes
-    - cron: "0 8 * * *"
-  workflow_dispatch: # Manual trigger
+    branches: [website]
+  workflow_call:
+  workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: comm-agent-pages
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the website
+        uses: actions/checkout@v4
+        with:
+          ref: website
+          path: site
+          persist-credentials: false
+
+      - name: Check out the agent skill catalog
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: agent
+          sparse-checkout: general-skill
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - run: npm ci
+        working-directory: site
+
+      - name: Build with the current agent skills
+        run: npm run build
+        working-directory: site
+        env:
+          AGENT_ROOT: ${{ github.workspace }}/agent
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - run: npm ci
-
-      - name: Fetch latest skills from comm-agent
-        run: node scripts/fetch-skills.mjs
-        env:
-          GITHUB_TOKEN: ${{ secrets.COMM_AGENT_WEB_READ }}
-
-      - run: npx tsc -b && npx vite build
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
       - id: deployment
         uses: actions/deploy-pages@v4

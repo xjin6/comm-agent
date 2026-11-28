@@ -9,6 +9,15 @@
     "lastUpdate": "2026-03-31"
   },
   {
+    "slug": "skill-causal-inference",
+    "name": "skill-causal-inference",
+    "version": "v0.1.0",
+    "category": "analysis",
+    "description": "Diagnoses feasibility of quasi-experimental causal inference methods (DID, PSM, PSW, IV, RDD) for a given dataset or research idea, runs applicable methods, and outputs publication-ready three-line Word tables and diagnostic plots. Supports both R (default) and Python.",
+    "author": "@Lihan-YAN",
+    "lastUpdate": "2026-04-20"
+  },
+  {
     "slug": "skill-douyin-trending-topic-scraper",
     "name": "Douyin Trending Topic Scraper",
     "version": "v0.1.0",
@@ -16,6 +25,15 @@
     "description": "A Python scraper for collecting Douyin trending topic data for academic research. Scrapes the hot search list and videos posted under specific trending topics.",
     "author": "@xjin6",
     "lastUpdate": "2026-04-07"
+  },
+  {
+    "slug": "skill-psychometric-network-analysis",
+    "name": "Psychometric Network Analysis",
+    "version": "v0.1.0",
+    "category": "analysis",
+    "description": "A step-by-step psychometric network analysis assistant for communication and psychology researchers. Covers cross-sectional GGM estimation, centrality indices, stability testing, network comparison (NCT), and cross-lagged panel network analysis (CLPNA). Uses R for estimation and Python for APA-style output.",
+    "author": "@sarahqiu-lab",
+    "lastUpdate": "2026-04-17"
   },
   {
     "slug": "skill-quantitative-analysis",
@@ -27,13 +45,40 @@
     "lastUpdate": "2026-03-31"
   },
   {
+    "slug": "skill-sentiment-analysis",
+    "name": "LLM-Based Sentiment & Emotion Analysis",
+    "version": "v0.1.0",
+    "category": "analysis",
+    "description": "A rigorous sentiment and emotion analysis skill designed for communication studies. This skill utilizes Large Language Models (LLMs) to read and annotate text data (CSV, XLSX, TXT) line-by-line, moving beyond basic sentiment classification to support academic theoretical frameworks.",
+    "author": "@Zhang-Yundi",
+    "lastUpdate": "2026-04-18"
+  },
+  {
+    "slug": "skill-social-network-analysis",
+    "name": "Social Network Analysis",
+    "version": "v0.1.0",
+    "category": "analysis",
+    "description": "A step-by-step social network analysis assistant for communication and social science researchers. Covers network construction from all common data formats, descriptive metrics, centrality analysis, community detection, key node (KOL) identification, information diffusion/cascade analysis, and network comparison. Uses Python (networkx) for computation and R (igraph, ggraph) for visualisation, with APA-style Word output.",
+    "author": "@sarahqiu-lab",
+    "lastUpdate": "2026-04-17"
+  },
+  {
     "slug": "skill-structural-equation-modeling",
     "name": "Structural Equation Modeling",
-    "version": "v0.2.0",
+    "version": "v0.4.0",
     "category": "analysis",
     "description": "A step-by-step SEM assistant for communication researchers. Covers EFA, CFA, full latent variable SEM, mediation, and moderation analysis using Python. Produces APA-style tables, static AMOS-style path diagrams, and an interactive HTML viewer.",
     "author": "@xjin6, @sarahqiu-lab",
-    "lastUpdate": "2026-04-09"
+    "lastUpdate": "2026-04-17"
+  },
+  {
+    "slug": "skill-twitter-search-scraper",
+    "name": "Twitter / X Keyword Search Scraper",
+    "version": "v0.1.0",
+    "category": "scraper",
+    "description": "A sophisticated, reverse-engineered Python spider designed for communication researchers to collect posts (tweets), user profiles, engagement metrics, and media from Twitter (X.com) by keyword and date range.",
+    "author": "@Zhang-Yundi",
+    "lastUpdate": "2026-04-18"
   },
   {
     "slug": "skill-weibo-topic-scraper",

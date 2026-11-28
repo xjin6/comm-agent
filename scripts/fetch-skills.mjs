@@ -1,139 +1,173 @@
 /**
- * Fetches skills from xjin6/comm-agent — reads each skill's README.md
- * to extract version, lastUpdate, category (type), author, and description.
+ * Generates website data from a local checkout of xjin6/comm-agent.
  *
- * Run: node scripts/fetch-skills.mjs
+ * Set AGENT_ROOT explicitly, or keep the agent checkout as the parent of this
+ * website worktree/checkout.
  */
 
-const REPO = "xjin6/comm-agent";
-const SKILLS_DIR = "general-skill";
-const API_BASE = `https://api.github.com/repos/${REPO}`;
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-function makeHeaders() {
-  const headers = { Accept: "application/vnd.github.v3+json" };
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `token ${process.env.GITHUB_TOKEN}`;
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const WEBSITE_ROOT = resolve(SCRIPT_DIR, "..");
+const AGENT_ROOT = resolve(process.env.AGENT_ROOT || join(WEBSITE_ROOT, ".."));
+const SKILLS_DIR = join(AGENT_ROOT, "general-skill");
+const AGENT_README = join(AGENT_ROOT, "README.md");
+const DATA_DIR = join(WEBSITE_ROOT, "src", "data");
+
+function readOptional(path) {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") return "";
+    throw error;
   }
-  return headers;
 }
 
-async function fetchJSON(url) {
-  const res = await fetch(url, { headers: makeHeaders() });
-  if (!res.ok) throw new Error(`GitHub API ${res.status} for ${url}`);
-  return res.json();
+function nameFromSlug(slug) {
+  return slug
+    .replace(/^skill-/, "")
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-async function tryFetchJSON(url) {
-  const res = await fetch(url, { headers: makeHeaders() });
-  if (!res.ok) return null;
-  return res.json();
-}
-
-function parseReadme(text) {
-  const lines = text.split("\n");
-
-  // Title from first h1
-  const titleLine = lines.find((l) => l.startsWith("# "));
-  const name = titleLine ? titleLine.replace(/^#\s+/, "").trim() : "";
-
-  // Meta line: > **v0.1.0** · Updated 2026-03-26 · `scraper`
-  const metaLine = lines.find((l) => /^>\s+\*\*v/.test(l));
-  let version = "0.1.0", lastUpdate = "", category = "tool";
-  if (metaLine) {
-    const vMatch = metaLine.match(/\*\*(v[\d.]+)\*\*/);
-    if (vMatch) version = vMatch[1];
-
-    const dateMatch = metaLine.match(/Updated\s+([\d-]+)/);
-    if (dateMatch) lastUpdate = dateMatch[1];
-
-    const typeMatch = metaLine.match(/`([^`]+)`/);
-    if (typeMatch) category = typeMatch[1];
-  }
-
-  // Description: first non-empty, non-header, non-meta paragraph after the meta line
-  let description = "";
-  let pastMeta = false;
-  for (const line of lines) {
-    if (!pastMeta) {
-      if (/^>\s+\*\*v/.test(line)) pastMeta = true;
+function firstParagraph(lines, startIndex) {
+  const paragraph = [];
+  for (let index = startIndex; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (!paragraph.length && !trimmed) continue;
+    if (!trimmed || /^(#|>|\||!|---$)/.test(trimmed)) {
+      if (paragraph.length) break;
       continue;
     }
-    const trimmed = line.trim();
-    if (trimmed && !trimmed.startsWith("#") && !trimmed.startsWith(">") && !trimmed.startsWith("|") && !trimmed.startsWith("!")) {
-      description = trimmed;
-      break;
-    }
+    paragraph.push(trimmed);
   }
+  return paragraph.join(" ");
+}
 
-  // Author: from "## Author" section — collect all **Name** (@handle) lines
+function frontmatterDescription(text) {
+  const frontmatter = text.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/m)?.[1];
+  if (!frontmatter) return "";
+
+  const lines = frontmatter.split(/\r?\n/);
+  const descriptionIndex = lines.findIndex((line) => /^description\s*:/.test(line));
+  if (descriptionIndex === -1) return "";
+
+  const firstLine = lines[descriptionIndex].replace(/^description\s*:\s*/, "").trim();
+  if (firstLine && firstLine !== ">" && firstLine !== "|") return firstLine;
+
+  const description = [];
+  for (let index = descriptionIndex + 1; index < lines.length; index += 1) {
+    if (/^[A-Za-z0-9_-]+\s*:/.test(lines[index])) break;
+    const trimmed = lines[index].trim();
+    if (trimmed) description.push(trimmed);
+  }
+  return description.join(" ");
+}
+
+function parseSkill(slug, readmeText, skillText) {
+  const sourceText = readmeText || skillText.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
+  const lines = sourceText.split(/\r?\n/);
+  const titleIndex = lines.findIndex((line) => line.startsWith("# "));
+  const metaIndex = lines.findIndex((line) => /^>\s+\*\*v/.test(line));
+  const metaLine = metaIndex === -1 ? "" : lines[metaIndex];
+
+  const name = titleIndex === -1
+    ? nameFromSlug(slug)
+    : lines[titleIndex].replace(/^#\s+/, "").trim() || nameFromSlug(slug);
+  const version = metaLine.match(/\*\*(v[\d.]+)\*\*/)?.[1] || "v0.1.0";
+  const lastUpdate = metaLine.match(/Updated\s+([\d-]+)/)?.[1] || "";
+  const category = metaLine.match(/`([^`]+)`/)?.[1] || "tool";
+
+  const descriptionStart = metaIndex !== -1
+    ? metaIndex + 1
+    : titleIndex !== -1
+      ? titleIndex + 1
+      : 0;
+  const description = firstParagraph(lines, descriptionStart)
+    || frontmatterDescription(skillText);
+
   const authors = [];
-  const authorIdx = lines.findIndex((l) => /^##\s+Author/.test(l));
-  if (authorIdx !== -1) {
-    for (let i = authorIdx + 1; i < lines.length; i++) {
-      if (lines[i].startsWith("## ")) break; // next section
-      const handleMatch = lines[i].match(/\(@([\w-]+)\)/);
-      if (handleMatch) authors.push(`@${handleMatch[1]}`);
+  const authorIndex = lines.findIndex((line) => /^##\s+Authors?\s*$/.test(line));
+  if (authorIndex !== -1) {
+    for (let index = authorIndex + 1; index < lines.length; index += 1) {
+      if (lines[index].startsWith("## ")) break;
+      const handle = lines[index].match(/\(@([\w-]+)\)/)?.[1];
+      if (handle) authors.push(`@${handle}`);
     }
   }
-  const author = authors.join(", ");
 
-  return { name, version, category, description, author, lastUpdate };
+  return {
+    slug,
+    name,
+    version,
+    category,
+    description,
+    author: authors.join(", "),
+    lastUpdate,
+  };
 }
 
-async function main() {
-  // List all skill-* directories under general-skill/
-  const entries = await tryFetchJSON(`${API_BASE}/contents/${SKILLS_DIR}`);
-  if (!entries) {
-    console.warn("Could not reach comm-agent repo (missing token or private repo). Using existing skills.json as fallback.");
-    return;
+function main() {
+  let entries;
+  let agentReadme;
+  try {
+    entries = readdirSync(SKILLS_DIR, { withFileTypes: true });
+    agentReadme = readFileSync(AGENT_README, "utf8");
+  } catch (error) {
+    throw new Error(
+      `Could not read the comm-agent checkout at ${AGENT_ROOT}. ` +
+      `Set AGENT_ROOT to a checkout containing general-skill/ and README.md. ${error.message}`
+    );
   }
-  const skillDirs = entries.filter((e) => e.type === "dir" && e.name.startsWith("skill-"));
 
-  const skills = await Promise.all(
-    skillDirs.map(async (dir) => {
-      try {
-        const readmeRes = await fetchJSON(`${API_BASE}/contents/${SKILLS_DIR}/${dir.name}/README.md`);
-        const text = Buffer.from(readmeRes.content, "base64").toString("utf-8");
-        return { slug: dir.name, ...parseReadme(text) };
-      } catch (e) {
-        console.warn(`  ⚠ Could not fetch README for ${dir.name}: ${e.message}`);
-        // Fallback: derive name from folder, minimal info
-        return {
-          slug: dir.name,
-          name: dir.name
-            .replace(/^skill-/, "")
-            .replace(/-/g, " ")
-            .replace(/\b\w/g, (c) => c.toUpperCase()),
-          version: "0.1.0",
-          category: "tool",
-          description: "",
-          author: "",
-          lastUpdate: "",
-        };
-      }
-    })
+  const skillSlugs = entries
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith("skill-"))
+    .map((entry) => entry.name)
+    .sort((left, right) => left.localeCompare(right));
+
+  if (!skillSlugs.length) {
+    throw new Error(`No skill-* directories found in ${SKILLS_DIR}.`);
+  }
+
+  const skills = skillSlugs.map((slug) => {
+    const skillDir = join(SKILLS_DIR, slug);
+    const readmeText = readOptional(join(skillDir, "README.md"));
+    const skillText = readOptional(join(skillDir, "SKILL.md"));
+    if (!readmeText && !skillText) {
+      throw new Error(`${slug} has neither README.md nor SKILL.md.`);
+    }
+    return parseSkill(slug, readmeText, skillText);
+  });
+
+  const structure = agentReadme.match(
+    /## Structure\s*```[^\r\n]*\r?\n([\s\S]*?)```/
+  )?.[1]?.trimEnd();
+  if (!structure) {
+    throw new Error(`Could not find the "## Structure" code block in ${AGENT_README}.`);
+  }
+
+  writeFileSync(
+    join(DATA_DIR, "skills.json"),
+    `${JSON.stringify(skills, null, 2)}\n`,
+    "utf8"
   );
+  writeFileSync(join(DATA_DIR, "structure.txt"), `${structure}\n`, "utf8");
 
-  const fs = await import("fs");
-
-  // Write skills.json
-  fs.writeFileSync(new URL("../src/data/skills.json", import.meta.url), JSON.stringify(skills, null, 2));
-  console.log(`Fetched ${skills.length} skills from ${REPO}/${SKILLS_DIR}`);
-  skills.forEach((s) => console.log(`  • ${s.name} ${s.version} [${s.category}] — ${s.author} — ${s.lastUpdate}`));
-
-  // Fetch project structure from root README
-  const readmeRes = await tryFetchJSON(`${API_BASE}/readme`);
-  if (readmeRes) {
-    const readmeText = Buffer.from(readmeRes.content, "base64").toString("utf-8");
-    const structureMatch = readmeText.match(/## Structure\s*```[^\n]*\n([\s\S]*?)```/);
-    if (structureMatch) {
-      fs.writeFileSync(new URL("../src/data/structure.txt", import.meta.url), structureMatch[1].trimEnd());
-      console.log("Fetched project structure from README");
-    }
-  }
+  console.log(`Generated ${skills.length} skills from ${SKILLS_DIR}`);
+  skills.forEach((skill) => {
+    const details = [skill.author, skill.lastUpdate].filter(Boolean).join(" — ");
+    console.log(
+      `  • ${skill.name} ${skill.version} [${skill.category}]${details ? ` — ${details}` : ""}`
+    );
+  });
+  console.log(`Generated project structure from ${AGENT_README}`);
 }
 
-main().catch((e) => {
-  console.error(e);
+try {
+  main();
+} catch (error) {
+  console.error(`[fetch-skills] ${error instanceof Error ? error.message : error}`);
   process.exit(1);
-});
+}
